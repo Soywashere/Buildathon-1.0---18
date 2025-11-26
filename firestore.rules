@@ -1,0 +1,102 @@
+<<<<<<< HEAD
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions
+=======
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+>>>>>>> a54d803110d3e451efddbeab0ea5505a2970431f
+    function isLoggedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+<<<<<<< HEAD
+    
+    function isMemberOf(resourceId, collectionName) {
+      return get(/databases/$(database)/documents/$(collectionName)/$(resourceId)).data.members[? request.auth.uid in request.resource.data.members].size() > 0
+    }
+
+    // USER-SPECIFIC RULES
+    match /users/{userId} {
+      // Users can read/write their own profile.
+      allow read, write: if isOwner(userId);
+    }
+    
+    // TEAM & PROJECT RULES
+    match /teams/{teamId} {
+        // Logged-in users can read team data.
+        allow read: if isLoggedIn();
+        // Only members of the team can update it.
+        allow write: if isLoggedIn() && request.auth.uid in get(/databases/$(database)/documents/teams/$(teamId)).data.members;
+    }
+
+    match /projects/{projectId} {
+       // Members of the corresponding team can read/write the project board.
+       allow read, write: if isLoggedIn() && projectId in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.teams;
+    }
+    
+    match /projects/{projectId}/tasks/{taskId} {
+        allow read, write: if isLoggedIn() && projectId in get(/databases/$(database)/documents/users/$(request.auth.uid)).data.teams;
+    }
+
+
+    // CHAT RULES
+    match /chatRooms/{roomId} {
+      // Allow read/write only if the user is part of the room's members array.
+      allow read, write: if isLoggedIn() && request.auth.uid in resource.data.members;
+    }
+
+    match /chatRooms/{roomId}/messages/{messageId} {
+      // Allow read/write if the user is a member of the parent chat room.
+      allow read, write: if isLoggedIn() && request.auth.uid in get(/databases/$(database)/documents/chatRooms/$(roomId)).data.members;
+    }
+    
+    // HACKATHON RULES
+    match /hackathons/{hackathonId} {
+        // Anyone logged in can see hackathons.
+        allow read: if isLoggedIn();
+        // Only the organizer can create/update their own hackathon.
+        allow write: if isLoggedIn() && request.auth.uid == resource.data.organizerId;
+    }
+
+    match /hackathons/{hackathonId}/mentors/{mentorId} {
+        allow read: if isLoggedIn();
+        // Only the hackathon organizer can manage mentors.
+        allow write: if isLoggedIn() && request.auth.uid == get(/databases/$(database)/documents/hackathons/$(hackathonId)).data.organizerId;
+    }
+
+
+    // Fallback rule: Deny all other access.
+    match /{document=**} {
+      allow read, write: if false;
+=======
+
+    match /users/{userId} {
+      allow read: if isLoggedIn();
+      allow write: if isLoggedIn() && isOwner(userId);
+    }
+    
+    match /hackathons/{hackathonId} {
+      allow read: if isLoggedIn();
+      allow create, update, delete: if isLoggedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Organizer';
+    }
+
+    match /chatRooms/{roomId} {
+      allow read, write: if isLoggedIn();
+    }
+
+    match /chatRooms/{roomId}/messages/{messageId} {
+      allow read, write: if isLoggedIn();
+>>>>>>> a54d803110d3e451efddbeab0ea5505a2970431f
+    }
+  }
+}
